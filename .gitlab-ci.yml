@@ -1,0 +1,45 @@
+variables:
+  IMAGE: 172.16.130.20:8000/psm.services.currency:${CI_PIPELINE_IID}
+  PROJECT_NAME: psm-currency
+  INGRESS: currency-dev.psm.co.ir
+  NAMESPACE: dev
+  SERVICE_PORT: 8080
+
+stages:
+  - build
+  - publish
+  - deploy
+
+build:
+  stage: build
+  script:
+    - docker build --add-host nexus-dev.psm.co.ir:172.16.130.254 -t $IMAGE .
+  only:
+    - branches
+
+publish:
+  stage: publish
+  script:
+    - docker push $IMAGE
+  only:
+    - branches
+
+deploy:
+  stage: deploy
+  script:
+    - sed -i "s/{{ NAMESPACE }}/$NAMESPACE/g" kube.yml
+    - sed -i "s/{{ PROJECT_NAME }}/$PROJECT_NAME/g" kube.yml
+    - sed -i "s/{{ INGRESS }}/$INGRESS/g" kube.yml
+    - sed -i "s/{{ SERVICE_PORT }}/$SERVICE_PORT/g" kube.yml
+    - sed -i "s|{{ IMAGE }}|$IMAGE|g" kube.yml
+    - kubectl apply -f kube.yml
+  only:
+    - branches
+
+
+
+
+
+
+
+
